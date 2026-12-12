@@ -1,0 +1,103 @@
+name: Build and publish offline packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release tag, for example v0.1.0
+        required: true
+        default: v0.1.0
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.arch }} package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    env:
+      LAN_IP: 127.0.0.1
+      WEB_PORT: 18080
+      AMI_PORT: 15039
+      AMI_ADDR: 127.0.0.1:15039
+      AMI_SECRET: release-smoke-only-secret
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build gateway image
+        run: |
+          image="cellar/gateway:single-${GITHUB_SHA:0:7}-${{ matrix.arch }}"
+          docker build --label "org.opencontainers.image.revision=${GITHUB_SHA}" --tag "$image" .
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+
+      - name: Start isolated gateway for native smoke check
+        run: >-
+          docker run --detach --name cellar-release-smoke --network host
+          --env LAN_IP --env WEB_PORT --env AMI_PORT --env AMI_ADDR --env AMI_SECRET
+          "$IMAGE"
+
+      - name: Verify gateway health and SIP registration
+        run: |
+          for attempt in $(seq 1 36); do
+            status="$(docker inspect --format '{{.State.Health.Status}}' cellar-release-smoke)"
+            if [ "$status" = healthy ]; then break; fi
+            if [ "$status" = unhealthy ]; then docker logs cellar-release-smoke; exit 1; fi
+            sleep 5
+          done
+          test "$(docker inspect --format '{{.State.Health.Status}}' cellar-release-smoke)" = healthy
+          python3 tests/compose_smoke.py
+          docker rm --force cellar-release-smoke
+
+      - name: Package and verify offline installer
+        run: |
+          output="$RUNNER_TEMP/release-${{ matrix.arch }}"
+          mkdir -p "$output"
+          python3 scripts/package_offline.py --image "$IMAGE" --output "$output" --validation native-smoke
+          python3 tests/offline_package_smoke.py "$output" --output "$RUNNER_TEMP/qa-${{ matrix.arch }}.json"
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-${{ matrix.arch }}
+          path: ${{ runner.temp }}/release-${{ matrix.arch }}/*
+          if-no-files-found: error
+          retention-days: 2
+
+      - name: Clean up smoke container
+        if: always()
+        run: docker rm --force cellar-release-smoke || true
+
+  publish:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download architecture packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: offline-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create combined checksums
+        run: cat release-assets/*.sha256 > release-assets/SHA256SUMS
+
+      - name: Create release and upload packages
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: EC20 SIP Gateway ${{ inputs.version }}
+          generate_release_notes: true
+          files: release-assets/*

@@ -44,6 +44,23 @@ class ReadmeLinksTest(unittest.TestCase):
         self.assertIn('<a href="docs/images/ec20-module-xianyu.jpg">', content)
         self.assertIn('<a href="docs/images/ec20-gateway-xianyu.jpg">', content)
 
+    def test_release_workflow_builds_and_checks_both_architectures(self):
+        workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        for required in (
+            "workflow_dispatch:",
+            "arch: amd64",
+            "arch: arm64",
+            "ubuntu-24.04-arm",
+            "org.opencontainers.image.revision",
+            "tests/compose_smoke.py",
+            "tests/offline_package_smoke.py",
+            "scripts/package_offline.py",
+            "actions/upload-artifact@v4",
+            "softprops/action-gh-release@v2",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, workflow)
+
 
 
 if __name__ == "__main__":

@@ -105,7 +105,7 @@ EC20 SIP Gateway 是一个运行在 Linux 主机上的家庭电话网关。它�
 4. 在浏览器打开安装程序显示的后台地址，创建管理员并设置 SIP 账号。
 5. 在手机 App 或 SIP 话机中填写 SIP 账号、密码、主机地址和 UDP 端口 5060，确认注册后测试呼入、呼出和双向声音。
 
-安装包下载地址将在 GitHub Releases 发布后补充。完整命令和故障排查请参阅[客户离线安装说明](docs/OFFLINE_INSTALL.md)。
+在 [GitHub Releases](https://github.com/wode008/ec20-sip-gateway/releases/latest) 下载与主机架构对应的离线安装包。完整命令和故障排查请参阅[客户离线安装说明](docs/OFFLINE_INSTALL.md)。
 
 ## 常见问题
 
