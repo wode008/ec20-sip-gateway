@@ -1,0 +1,7 @@
+services:
+  gateway:
+    devices:
+      - "${EC20_AT_DEVICE:?Set EC20_AT_DEVICE in .env}:/dev/ec20-at"
+      - "${EC20_AUDIO_DEVICE:?Set EC20_AUDIO_DEVICE in .env}:/dev/ec20-audio"
+    group_add:
+      - "${SERIAL_GID:?Set SERIAL_GID in .env}"

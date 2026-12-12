@@ -1,0 +1,22 @@
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      LAN_IP: ${LAN_IP:?Set LAN_IP in .env}
+      WEB_PORT: ${WEB_PORT:-8080}
+      AMI_PORT: ${AMI_PORT:-5039}
+      AMI_ADDR: ${AMI_ADDR:-127.0.0.1:5039}
+      AMI_SECRET: ${AMI_SECRET:?Set AMI_SECRET in .env}
+    volumes:
+      - sip-config:/config
+      - modem-data:/var/lib/asterisk
+      - admin-data:/data
+
+volumes:
+  sip-config:
+  modem-data:
+  admin-data:

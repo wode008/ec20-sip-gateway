@@ -1,0 +1,6 @@
+# Built from 4df69f4: single-device gateway with immediate incoming cancellation.
+# Keep this runtime override outside the production source checkout.
+services:
+  gateway:
+    image: ec20isp-gateway@sha256:d35b1c55ef6f1ffe7a9f746f5974556659996ec4d33bfd92b2d6e566de33ec1e
+    pull_policy: never

@@ -1,0 +1,25 @@
+services:
+  gateway:
+    image: ${CELLAR_IMAGE:?Run install.py first}
+    pull_policy: never
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      LAN_IP: ${LAN_IP:?Run install.py first}
+      WEB_PORT: ${WEB_PORT:-8080}
+      AMI_PORT: ${AMI_PORT:-5039}
+      AMI_ADDR: 127.0.0.1:${AMI_PORT:-5039}
+      AMI_SECRET: ${AMI_SECRET:?Run install.py first}
+    devices:
+      - "${EC20_AT_DEVICE:?Run install.py first}:/dev/ec20-at"
+      - "${EC20_AUDIO_DEVICE:?Run install.py first}:/dev/ec20-audio"
+    group_add:
+      - "${SERIAL_GID:?Run install.py first}"
+    volumes:
+      - sip-config:/config
+      - modem-data:/var/lib/asterisk
+      - admin-data:/data
+volumes:
+  sip-config:
+  modem-data:
+  admin-data:

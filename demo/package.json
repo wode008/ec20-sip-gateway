@@ -1,0 +1,8 @@
+{
+  "name": "ec20-gateway-admin-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test state.test.mjs"
+  }
+}

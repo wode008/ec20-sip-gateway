@@ -1,0 +1,8 @@
+.git
+.env
+demo/
+web/node_modules/
+web/dist/
+*.sqlite*
+dist/
+__pycache__/
