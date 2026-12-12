@@ -64,7 +64,12 @@ jobs:
           output="$RUNNER_TEMP/release-${{ matrix.arch }}"
           mkdir -p "$output"
           python3 scripts/package_offline.py --image "$IMAGE" --output "$output" --validation native-smoke
-          python3 tests/offline_package_smoke.py "$output" --output "$RUNNER_TEMP/qa-${{ matrix.arch }}.json"
+          package="$(find "$output" -maxdepth 1 -name '*.tar.gz' -print -quit)"
+          unpack="$RUNNER_TEMP/unpacked-${{ matrix.arch }}"
+          mkdir -p "$unpack"
+          tar -xzf "$package" -C "$unpack"
+          kit="$(find "$unpack" -mindepth 1 -maxdepth 1 -type d -print -quit)"
+          python3 tests/offline_package_smoke.py "$kit" --output "$RUNNER_TEMP/qa-${{ matrix.arch }}.json"
 
       - name: Upload package artifact
         uses: actions/upload-artifact@v4

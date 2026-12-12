@@ -55,6 +55,7 @@ class ReadmeLinksTest(unittest.TestCase):
             "tests/compose_smoke.py",
             "tests/offline_package_smoke.py",
             "scripts/package_offline.py",
+            'tar -xzf "$package" -C "$unpack"',
             "actions/upload-artifact@v4",
             "softprops/action-gh-release@v2",
         ):
